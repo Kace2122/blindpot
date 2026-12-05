@@ -1,10 +1,10 @@
 // Demo-round driver for BlindPot on Sepolia.
 // Usage:
-//   PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- status
-//   PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- buy
-//   PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- draw
-//   PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- reveal
-//   PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- claim
+//   PRIVATE_KEY=0x... STEP=status npx hardhat run scripts/demo-round.ts --network sepolia
+//   PRIVATE_KEY=0x... STEP=buy npx hardhat run scripts/demo-round.ts --network sepolia
+//   PRIVATE_KEY=0x... STEP=draw npx hardhat run scripts/demo-round.ts --network sepolia
+//   PRIVATE_KEY=0x... STEP=reveal npx hardhat run scripts/demo-round.ts --network sepolia
+//   PRIVATE_KEY=0x... STEP=claim npx hardhat run scripts/demo-round.ts --network sepolia
 // Address resolution: BLIND_POT_ADDRESS env, else deployments/sepolia/BlindPot.json.
 // The private key is NEVER printed. Buy step buys 5 tickets (0.005 ETH) from the
 // deployer wallet, so the deployer is always the winner of the demo round.
@@ -23,7 +23,8 @@ function getAddress(): string {
 }
 
 async function main() {
-  const step = process.argv[process.argv.length - 1];
+  // hardhat run does not forward trailing CLI args; pass the step via STEP env.
+  const step = process.env.STEP || process.argv[process.argv.length - 1];
   const pk = process.env.PRIVATE_KEY;
   if (!pk) throw new Error("PRIVATE_KEY env var required");
   const provider = new ethers.JsonRpcProvider(RPC);

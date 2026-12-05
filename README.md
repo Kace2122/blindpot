@@ -41,7 +41,7 @@ Live demo: https://kace2122.github.io/blindpot/
 - `contracts/BlindPot.sol` — the raffle (FHEVM `@fhevm/solidity` 0.11.1, `ZamaEthereumConfig`).
 - Local tests: `npx hardhat test` — 7/7 pass (buy/draw/reveal/claim full flow + forged-reveal rejection).
 - Deploy (Sepolia): `PRIVATE_KEY=0x... npx hardhat deploy --network sepolia`
-- Demo round: `PRIVATE_KEY=0x... npx hardhat run scripts/demo-round.ts --network sepolia -- <status|buy|draw|reveal|claim>`
+- Demo round: `PRIVATE_KEY=0x... STEP=<status|buy|draw|reveal|claim> npx hardhat run scripts/demo-round.ts --network sepolia`
   (the `buy` step buys 5 tickets from the deployer wallet, so the deployer wins the demo round).
 
 ## Frontend
