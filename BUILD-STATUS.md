@@ -19,7 +19,32 @@ Deadline: Dec 14, 2026 23:59 AOE = Dec 15, 18:59 WIB. Prize 5,000 cUSDT (1st 2,5
 - [x] hardhat.config.ts patched: Sepolia uses PRIVATE_KEY env + publicnode RPC (no Infura key needed).
 - [x] Repo created + pushed (main bc77317); GitHub Pages enabled (main + /docs).
 - [x] Deployer wallet (throwaway, Sepolia only): 0x8Fb6d45874dfec896f8D829cc7B8e6fCbF45Be36
-      — key ONLY in deployer-wallet.json (0600, gitignored). Balance 0 Sepolia ETH.
+      — key ONLY in deployer-wallet.json (0600, gitignored). Funded 0.05 Sepolia ETH
+      via Google Cloud faucet (tx 0x8b342d62867345e5a21fb4289ebcfdaf62f46e5af13bd1cd1aafd46905cf9cad,
+      status 1, verified on-chain); ~0.0362 ETH left after deploy + demo buys.
+
+## DEPLOYED + DEMO ROUND LIVE (2026-12-05 ~19:0x WIB)
+
+- [x] **BlindPot DEPLOYED on Sepolia: `0x0eF2f06C18699AfcdFCea38B6dDaEEC47E836402`**
+  ([Etherscan](https://sepolia.etherscan.io/address/0x0eF2f06C18699AfcdFCea38B6dDaEEC47E836402))
+  Deploy tx `0x286f1314c7c615a6ae05c86b80d72a1cd8335e251e1efc720dbbefcbae16a149`,
+  block 12275784, status 1, gas 8,555,847. Bytecode verified on-chain via publicnode.
+- [x] CONTRACT_ADDRESS wired into docs/index.html + README; commit 4c948cf pushed to
+  main. GitHub Pages LIVE at https://kace2122.github.io/blindpot/ (HTTP 200, address present).
+- [x] **Demo round: 5 tickets BOUGHT (0.005 ETH total)** — STEP=buy, 5 separate txs:
+  1. `0x82bdfe1c3ce9586d9258946ae928572aeb886c1fc63f13cab6ccb3a630613494`
+  2. `0x5cd87da06e2e4041b189fced9f8b146037e4a43bc0db6ed82a1cce95efa621d2`
+  3. `0xb89e7a9950ab841502f359e3efc4b5a37b89949910ce6cab84ce5607e81153d1`
+  4. `0xd8c46e1658ee375bfeacf4988b1ba1e01193094debe66569555b1a6340b7c8fb`
+  5. `0x6870dcadfb7da26dc7e86eb0eb4210760b8de3433b8524a0d8f9c576e562573d`
+  On-chain state verified via STEP=status: phase Open, tickets 5, pot 0.005 ETH,
+  ticket price 0.001 ETH, firstTicketAt 1796471880 (~18:58 WIB).
+  First buy attempt timed out on the script's default RPC (egress flap); retry succeeded.
+- [ ] **Draw / reveal / claim PENDING:** 1h draw delay from first ticket → draw available
+  ~19:58 WIB. Reveal needs Sepolia ZAMA (0.1 ZAMA per reveal) — Zama faucet claim was
+  still running in a separate browser task at deploy time. Do NOT run draw/reveal/claim
+  until ZAMA is confirmed in the deployer wallet.
+- Deployer wallet balance after deploy + buys: ~0.0362 Sepolia ETH (was 0.05).
 
 ## BLOCKED — needs parent-agent browser tasks (I cannot do these)
 
@@ -41,10 +66,10 @@ Deadline: Dec 14, 2026 23:59 AOE = Dec 15, 18:59 WIB. Prize 5,000 cUSDT (1st 2,5
 
 ## After the faucets (run in order)
 
-1. `PRIVATE_KEY=$(python3 -c "import json;print(json.load(open('deployer-wallet.json'))['private_key'])") npx hardhat deploy --network sepolia`
-   — record contract address + deploy tx.
-2. Fill CONTRACT_ADDRESS in docs/index.html + README, commit, push (Pages rebuilds).
-3. Demo round: STEP=buy → wait 1h (draw delay) → STEP=draw → STEP=reveal → STEP=claim.
+1. ~~Deploy~~ — DONE (see above).
+2. ~~Fill CONTRACT_ADDRESS + push~~ — DONE (commit 4c948cf).
+3. ~~Demo round STEP=buy~~ — DONE (5 tickets, 0.005 ETH). Next: wait 1h from first ticket
+   (~19:58 WIB) → STEP=draw → STEP=reveal (needs Sepolia ZAMA) → STEP=claim.
    (buy = 5 tickets, 0.005 ETH; deployer wins the demo round by construction.)
    Verify each tx on Sepolia Etherscan; record tx hashes here.
 4. Update BUILD-STATUS.md + report back to parent with addresses/tx hashes/demo URL.
