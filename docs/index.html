@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlindPot — Confidential Raffle on the Zama Protocol (Sepolia)</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#ffd60a; --green:#3fb950; --red:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.5; }
+  .wrap { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:28px; margin:8px 0 4px; }
+  h2 { font-size:19px; margin:28px 0 8px; }
+  p, li { color:var(--text); }
+  .muted { color:var(--muted); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  button { background:var(--accent); color:#111; border:0; border-radius:8px; padding:10px 18px; font-size:15px; font-weight:700; cursor:pointer; margin:6px 6px 0 0; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  #log { white-space:pre-wrap; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; background:#0a0d10; border:1px solid var(--line); border-radius:8px; padding:12px; min-height:64px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .badge.live { color:var(--green); border-color:var(--green); }
+  code { background:#0a0d10; padding:1px 6px; border-radius:6px; font-size:13px; }
+  a { color:#58a6ff; }
+  ol li { margin:6px 0; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.16.0/+esm",
+    "wasm-feature-detect": "https://cdn.jsdelivr.net/npm/wasm-feature-detect@1.8.0/+esm",
+    "@zama-fhe/relayer-sdk": "./vendor/relayer-sdk.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge" id="deployBadge">Not deployed yet</span>
+  <h1>BlindPot</h1>
+  <p class="muted">A confidential raffle on the Zama Protocol &mdash; Sepolia testnet. Tickets are plain ETH.
+  The winning ticket is drawn as an <b>encrypted random number on-chain</b>, so nobody &mdash; not even the
+  deployer &mdash; knows the winner until the public-decryption reveal. The reveal is verified on-chain
+  with <code>FHE.checkSignatures</code>, so a forged result reverts.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div class="stat"><span>Phase</span><b id="phase">—</b></div>
+      <div class="stat"><span>Tickets sold (max 50)</span><b id="tickets">—</b></div>
+      <div class="stat"><span>Pot</span><b id="pot">—</b></div>
+      <div class="stat"><span>Ticket price</span><b>0.001 Sepolia ETH</b></div>
+      <div class="stat"><span>Your tickets</span><b id="mine">—</b></div>
+      <div class="stat"><span>Winner</span><b id="winner">—</b></div>
+    </div>
+    <p class="muted" id="contractLine">Contract: not deployed yet. Deploy address will appear here.</p>
+  </div>
+
+  <div class="card">
+    <button id="btnConnect">Connect wallet</button>
+    <button id="btnBuy" disabled>Buy ticket (0.001 ETH)</button>
+    <button id="btnDraw" disabled>Draw winner</button>
+    <button id="btnReveal" disabled>Reveal (public decrypt)</button>
+    <button id="btnClaim" disabled>Claim pot</button>
+    <button id="btnRefresh" class="ghost">Refresh</button>
+    <p class="muted">Draw needs 5+ tickets and 1 hour after the first ticket (or a 50-ticket sell-out).
+    Reveal runs the Zama relayer public decryption in your browser and submits the KMS-signed
+    result on-chain. Claiming is only for the revealed winner.</p>
+  </div>
+
+  <h2>How it works</h2>
+  <ol>
+    <li><b>Buy a ticket</b> &mdash; 0.001 Sepolia ETH, up to 50 tickets per round.</li>
+    <li><b>Draw</b> &mdash; the contract generates an encrypted random index with
+      <code>FHE.randEuint32</code> + <code>FHE.rem</code> and marks it publicly decryptable.
+      The winner is unknown to everyone at this point.</li>
+    <li><b>Reveal</b> &mdash; anyone calls the Zama relayer <code>publicDecrypt</code> on the
+      winning-index handle; the KMS returns the clear value with signatures, and the contract
+      verifies them with <code>FHE.checkSignatures</code> before accepting the winner.</li>
+    <li><b>Claim</b> &mdash; the revealed winner claims the whole pot.</li>
+  </ol>
+  <p class="muted">Confidentiality design: no ticket holder's identity is hidden (tickets are plain ETH),
+  but the <b>outcome is confidential until reveal</b> &mdash; the draw itself is encrypted randomness,
+  so no one can front-run, pick, or dispute the winner before the reveal. No encrypted user inputs
+  are needed, which keeps the frontend a plain ethers dApp. Honest note: <code>FHE.rem</code> by the
+  ticket count has a negligible modulo bias; for a demo raffle it is documented, not hidden.</p>
+
+  <h2>Log</h2>
+  <div id="log">Ready. Connect a wallet on Sepolia to play.</div>
+
+  <p class="muted" style="margin-top:32px">Sepolia testnet only &mdash; no real money.
+  <br>This project is not audited, endorsed or operated by Zama. Use at your own risk.
+  <br>Source: <a id="repoLink" href="https://github.com/Kace2122/blindpot">github.com/Kace2122/blindpot</a></p>
+</div>
+
+<script src="./abi.js"></script>
+<script type="module">
+import { ethers } from "ethers";
+
+// Filled in after the Sepolia deploy. Placeholder = not deployed yet.
+const CONTRACT_ADDRESS = "0x0000000000000000000000000000000000000000";
+const RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
+const SEPOLIA_CHAIN_ID = 11155111n;
+const PHASES = ["Open", "Drawn", "Revealed", "Claimed"];
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+function log(msg) { logEl.textContent += "\n" + msg; logEl.scrollTop = logEl.scrollHeight; }
+
+const readProvider = new ethers.JsonRpcProvider(RPC_URL);
+let contract = null, signer = null, userAddr = null, fhevm = null;
+
+function deployed() { return CONTRACT_ADDRESS !== "0x0000000000000000000000000000000000000000"; }
+
+async function refresh() {
+  if (!deployed()) {
+    $("phase").textContent = "Not deployed";
+    $("deployBadge").textContent = "Not deployed yet";
+    $("deployBadge").classList.remove("live");
+    $("contractLine").textContent = "Contract: not deployed yet. Deploy address will appear here.";
+    return;
+  }
+  $("deployBadge").textContent = "Live on Sepolia";
+  $("deployBadge").classList.add("live");
+  const c = contract ?? new ethers.Contract(CONTRACT_ADDRESS, window.BLIND_POT_ABI, readProvider);
+  $("contractLine").innerHTML = "Contract: <code>" + CONTRACT_ADDRESS + "</code> &mdash; <a href=\"https://sepolia.etherscan.io/address/" + CONTRACT_ADDRESS + "\" target=\"_blank\" rel=\"noopener\">Etherscan</a>";
+  try {
+    const [phase, count, pot, price] = await Promise.all([
+      c.phase(), c.ticketCount(), c.pot(), c.TICKET_PRICE(),
+    ]);
+    $("phase").textContent = PHASES[Number(phase)];
+    $("tickets").textContent = String(count) + " / 50";
+    $("pot").textContent = ethers.formatEther(pot) + " ETH";
+    let mine = "—", winner = "—";
+    if (userAddr) mine = String(await c.ticketsOwned(userAddr));
+    if (Number(phase) >= 2) winner = await c.winner();
+    $("mine").textContent = mine;
+    $("winner").textContent = winner;
+    $("btnBuy").disabled = !(userAddr && Number(phase) === 0);
+    $("btnDraw").disabled = !(userAddr && Number(phase) === 0);
+    $("btnReveal").disabled = !(userAddr && Number(phase) === 1);
+    $("btnClaim").disabled = !(userAddr && Number(phase) === 2);
+  } catch (e) { log("refresh failed: " + (e?.shortMessage || e?.message || e)); }
+}
+
+async function connect() {
+  if (!window.ethereum) { log("No injected wallet found. Install MetaMask and try again."); return; }
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  const net = await provider.getNetwork();
+  if (net.chainId !== SEPOLIA_CHAIN_ID) {
+    log("Switching wallet to Sepolia…");
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+    } catch (e) {
+      log("Could not switch to Sepolia: " + (e?.message || e));
+      return;
+    }
+  }
+  signer = await provider.getSigner();
+  userAddr = await signer.getAddress();
+  contract = new ethers.Contract(CONTRACT_ADDRESS, window.BLIND_POT_ABI, signer);
+  $("btnConnect").textContent = "Connected: " + userAddr.slice(0, 6) + "…" + userAddr.slice(-4);
+  log("Connected " + userAddr);
+  await refresh();
+}
+
+async function buyTicket() {
+  if (!contract) return;
+  log("Buying ticket (0.001 ETH)…");
+  const tx = await contract.buyTicket({ value: ethers.parseEther("0.001") });
+  log("tx: " + tx.hash);
+  await tx.wait();
+  log("Ticket bought.");
+  await refresh();
+}
+
+async function draw() {
+  if (!contract) return;
+  log("Drawing encrypted winner…");
+  const tx = await contract.draw();
+  log("tx: " + tx.hash);
+  await tx.wait();
+  log("Drawn. Winning index is encrypted — run Reveal next.");
+  await refresh();
+}
+
+async function reveal() {
+  if (!contract) return;
+  log("Requesting public decryption from the Zama relayer…");
+  if (!fhevm) {
+    const sdk = await import("@zama-fhe/relayer-sdk");
+    fhevm = await sdk.createInstance(sdk.SepoliaConfig);
+    log("Relayer SDK ready.");
+  }
+  const handle = await contract.winningIndexHandle();
+  const res = await fhevm.publicDecrypt([handle]);
+  const clear = res.clearValues[0];
+  log("Decrypted winning index: " + clear);
+  log("Submitting on-chain reveal (KMS proof verified by the contract)…");
+  const tx = await contract.reveal(res.abiEncodedClearValues, res.decryptionProof);
+  log("tx: " + tx.hash);
+  await tx.wait();
+  log("Revealed. Winner can now claim.");
+  await refresh();
+}
+
+async function claim() {
+  if (!contract) return;
+  log("Claiming pot…");
+  const tx = await contract.claim();
+  log("tx: " + tx.hash);
+  await tx.wait();
+  log("Pot claimed.");
+  await refresh();
+}
+
+$("btnConnect").onclick = connect;
+$("btnBuy").onclick = buyTicket;
+$("btnDraw").onclick = draw;
+$("btnReveal").onclick = reveal;
+$("btnClaim").onclick = claim;
+$("btnRefresh").onclick = refresh;
+refresh();
+</script>
+</body>
+</html>
