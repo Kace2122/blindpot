@@ -40,11 +40,25 @@ Deadline: Dec 14, 2026 23:59 AOE = Dec 15, 18:59 WIB. Prize 5,000 cUSDT (1st 2,5
   On-chain state verified via STEP=status: phase Open, tickets 5, pot 0.005 ETH,
   ticket price 0.001 ETH, firstTicketAt 1796471880 (~18:58 WIB).
   First buy attempt timed out on the script's default RPC (egress flap); retry succeeded.
-- [ ] **Draw / reveal / claim PENDING:** 1h draw delay from first ticket → draw available
-  ~19:58 WIB. Reveal needs Sepolia ZAMA (0.1 ZAMA per reveal) — Zama faucet claim was
-  still running in a separate browser task at deploy time. Do NOT run draw/reveal/claim
-  until ZAMA is confirmed in the deployer wallet.
-- Deployer wallet balance after deploy + buys: ~0.0362 Sepolia ETH (was 0.05).
+- [x] **Draw DONE 2026-12-05 ~20:03 WIB** — STEP=draw, tx
+  `0x569e15045e6319ffbdf58b76952be9d64f2620ac2c80e34bdba32977cac80083`,
+  block 12281598, status 1, verified on-chain; phase now **Drawn**, 5 tickets,
+  pot 0.005 ETH. winningIndexHandle
+  `0xfec07fb9e1207fcc6a55b190b5565ca2c9b3cfc128ff0000000000aa36a70400`
+  (encrypted winning index — needs public decrypt to reveal the winner).
+- [ ] **Reveal / claim BLOCKED — Sepolia ZAMA = 0.** ZAMA token contract resolved
+  from Zama's official docs registry (docs.zama.org/protocol/protocol-apps/
+  addresses/testnet/sepolia): `0xa798B04149e7a61cc95B7D114AD420e8969eA268`
+  (symbol ZAMA, name ZAMAERC20, 18 decimals — verified on-chain). balanceOf
+  deployer 0x8Fb6d45874dfec896f8D829cc7B8e6fCbF45Be36 = **0** (checked 20:01 WIB
+  via publicnode eth_call). The faucet page's "Tokens Sent!" tx
+  `0xadabca7458d4e339b0954121e346426e245f13b2738793918e4b35985484ca01`
+  does NOT exist on Sepolia (Etherscan: "Transaction Hash not found";
+  publicnode receipt null) — the 75 ZAMA never arrived. Reveal costs 0.1 ZAMA,
+  so reveal + claim are NOT run and NOT faked. Next: re-claim ZAMA from
+  https://faucet.testnet.zama.org/ (GitHub OAuth, browser task) → verify
+  balanceOf ≥ 0.1 → STEP=reveal → STEP=claim (deployer wins by construction).
+- Deployer wallet balance after deploy + buys + draw: ~0.036 Sepolia ETH (was 0.05).
 
 ## BLOCKED — needs parent-agent browser tasks (I cannot do these)
 
@@ -60,16 +74,25 @@ Deadline: Dec 14, 2026 23:59 AOE = Dec 15, 18:59 WIB. Prize 5,000 cUSDT (1st 2,5
      0.03688341669646448 Sepolia ETH (verified on publicnode). The agent does NOT hold
      its key — only kace can spend it. If he wants the deploy funded from it, that needs
      his explicit say + his signature; do NOT assume.
-2. **Sepolia ZAMA = 0.** Decryption costs 0.1 Sepolia ZAMA per reveal (Zama docs).
+2. **Sepolia ZAMA = 0 — faucet claim FAILED.** Decryption costs 0.1 Sepolia ZAMA per reveal (Zama docs).
    Zama faucet gives 75 ZAMA/day per GitHub account — needs GitHub OAuth in the cloud
    browser with kace's logged-in GitHub session. URL: https://faucet.testnet.zama.org/
+   The 5 Dec ~18:56 claim showed "Tokens Sent!" with tx
+   0xadabca7458d4e339b0954121e346426e245f13b2738793918e4b35985484ca01, but that tx
+   does NOT exist on Sepolia (verified 20:01 WIB: Etherscan "not found", publicnode
+   receipt null; balanceOf = 0 on the official token contract
+   0xa798B04149e7a61cc95B7D114AD420e8969eA268). Re-claim needed; verify balanceOf
+   on-chain before trusting the faucet page again.
 
 ## After the faucets (run in order)
 
 1. ~~Deploy~~ — DONE (see above).
 2. ~~Fill CONTRACT_ADDRESS + push~~ — DONE (commit 4c948cf).
-3. ~~Demo round STEP=buy~~ — DONE (5 tickets, 0.005 ETH). Next: wait 1h from first ticket
-   (~19:58 WIB) → STEP=draw → STEP=reveal (needs Sepolia ZAMA) → STEP=claim.
+3. ~~Demo round STEP=buy~~ — DONE (5 tickets, 0.005 ETH). ~~STEP=draw~~ — DONE
+   20:03 WIB (tx 0x569e15045e6319ffbdf58b76952be9d64f2620ac2c80e34bdba32977cac80083,
+   phase Drawn, winningIndexHandle on-chain). STEP=reveal + STEP=claim BLOCKED on
+   Sepolia ZAMA = 0 (faucet tx never landed — see above). Re-claim ZAMA, verify
+   balanceOf ≥ 0.1 on-chain, then STEP=reveal → STEP=claim.
    (buy = 5 tickets, 0.005 ETH; deployer wins the demo round by construction.)
    Verify each tx on Sepolia Etherscan; record tx hashes here.
 4. Update BUILD-STATUS.md + report back to parent with addresses/tx hashes/demo URL.
