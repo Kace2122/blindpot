@@ -46,9 +46,16 @@ Live demo: https://kace2122.github.io/blindpot/
 
 ## Frontend
 
+## Live deployment (Sepolia)
+
+- **BlindPot:** `0x0eF2f06C18699AfcdFCea38B6dDaEEC47E836402`
+  ([Etherscan](https://sepolia.etherscan.io/address/0x0eF2f06C18699AfcdFCea38B6dDaEEC47E836402),
+  deploy tx `0x286f1314c7c615a6ae05c86b80d72a1cd8335e251e1efc720dbbefcbae16a149`, block 12275784)
+- Demo site: https://kace2122.github.io/blindpot/
+
 `docs/` is a static site (GitHub Pages). It uses ethers v6 + the vendored `@zama-fhe/relayer-sdk`
-web build (`docs/vendor/`) for the in-browser public decryption. Set the deployed address in
-`docs/index.html` (`CONTRACT_ADDRESS`) after deploying; the ABI lives in `docs/abi.js`.
+web build (`docs/vendor/`) for the in-browser public decryption. The deployed address is wired
+in `docs/index.html` (`CONTRACT_ADDRESS`); the ABI lives in `docs/abi.js`.
 
 ## Repo layout
 
